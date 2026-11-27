@@ -1,0 +1,480 @@
+<Window x:Class="AltScan.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:AltScan"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="AltScan" Icon="app.ico" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType" Width="1180" Height="780" MinWidth="1000" MinHeight="680"
+        WindowStyle="None" AllowsTransparency="True" StateChanged="Window_StateChanged" WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
+        Background="Transparent" Foreground="{StaticResource TextMain}"
+        FontFamily="{StaticResource UiFont}" FontSize="{StaticResource UiFontSize}">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="56" ResizeBorderThickness="6" GlassFrameThickness="0"
+                            CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+    <Grid x:Name="RootGrid" SizeChanged="RootGrid_SizeChanged">
+        <Grid Background="{StaticResource Bg}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="56"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- soft blurred glow behind everything (bottom, like the album art glow) -->
+            <Rectangle Grid.RowSpan="2" IsHitTestVisible="False" Fill="{DynamicResource BgGlowBottom}"/>
+            <Rectangle Grid.RowSpan="2" IsHitTestVisible="False" Fill="{DynamicResource BgGlow}"/>
+            <Rectangle Grid.RowSpan="2" IsHitTestVisible="False" Fill="{StaticResource BgGlowTop}"/>
+
+            <!-- == TOP BAR == -->
+            <Grid Grid.Row="0">
+
+                <Path Data="{StaticResource LogoS}" Fill="{DynamicResource Ice}" Stretch="Uniform" Height="24" Margin="20,0,0,0"
+                      HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
+                      SnapsToDevicePixels="False"/>
+
+                <!-- center: quick actions -->
+                <Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="#1AFFFFFF" CornerRadius="14" Height="40" Padding="3"
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="BtnHome" Style="{StaticResource CapBtn}" ToolTip="Scan selection" Click="BtnHome_Click">
+                            <local:SvgIcon Data="{StaticResource IcHome}" Width="18" Height="18"/>
+                        </Button>
+                        <Button x:Name="BtnRules" Style="{StaticResource CapBtn}" ToolTip="Rules" Click="BtnRules_Click">
+                            <local:SvgIcon Data="{StaticResource IcHelp}" Width="18" Height="18"/>
+                        </Button>
+                        <Button x:Name="BtnExport" Style="{StaticResource CapBtn}" ToolTip="Report" Click="BtnExport_Click" IsEnabled="False">
+                            <local:SvgIcon Data="{StaticResource IcFileText}" Width="18" Height="18"/>
+                        </Button>
+                        <Button x:Name="BtnForget" Style="{StaticResource CapBtn}" ToolTip="History" Click="BtnForget_Click">
+                            <local:SvgIcon Data="{StaticResource IcHistory}" Width="18" Height="18"/>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Border Background="#1AFFFFFF" CornerRadius="14" Height="40" Padding="3" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Style="{StaticResource CapBtn}" Click="BtnNavBack_Click" ToolTip="Back">
+                                <local:SvgIcon Data="{StaticResource IcChevronLeft}" Width="16" Height="16"/>
+                            </Button>
+                            <Button Style="{StaticResource CapBtn}" Click="BtnNavFwd_Click" ToolTip="Forward">
+                                <local:SvgIcon Data="{StaticResource IcChevronRight}" Width="16" Height="16"/>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#1AFFFFFF" CornerRadius="14" Height="40" Padding="3">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Style="{StaticResource CapBtn}" Click="BtnMin_Click">
+                                <local:SvgIcon Data="{StaticResource IcMinus}" Width="15" Height="15"/>
+                            </Button>
+                            <Button Style="{StaticResource CapBtn}" Click="BtnMax_Click">
+                                <local:SvgIcon x:Name="MaxIcon" Data="{StaticResource IcMaximize}" Width="14" Height="14"/>
+                            </Button>
+                            <Button Style="{StaticResource CloseBtn}" Click="BtnClose_Click">
+                                <local:SvgIcon Data="{StaticResource IcClose}" Width="15" Height="15"/>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Row="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+
+                    <!-- == WYBOR SKANU == -->
+                    <Grid x:Name="PageHome">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="26,22,26,16">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <local:SvgIcon Data="{StaticResource IcSearch}" Width="24" Height="24" StrokeWidth="2" VerticalAlignment="Center" Margin="2,0,12,0"/>
+                                <TextBlock Text="Choose a scan type" FontSize="34" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Text="Click a scan type and the scan starts right away. It only reads files and never deletes or changes anything."
+                                       Foreground="{StaticResource TextFaint}" FontSize="14" FontWeight="Bold" Margin="2,2,0,22"/>
+
+                            <UniformGrid x:Name="TileGrid" Columns="3">
+                                <Button Style="{StaticResource ModeTile}" Tag="0" Click="ModeTile_Click" Background="{StaticResource ModeGeneric}" Height="340" Margin="0,0,14,0">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Border Grid.RowSpan="2" CornerRadius="19" Background="{StaticResource TileHalo}" IsHitTestVisible="False"/>
+                                        <local:SvgIcon Data="{StaticResource IcRadar}" Width="130" Height="130" StrokeWidth="1.4" Foreground="White"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,24,0,0"/>
+                                        <Border Grid.Row="1" Background="{StaticResource TileScrim}" CornerRadius="0,0,19,19" Padding="24,40,24,22">
+                                            <StackPanel>
+                                                <TextBlock Text="Generic scan" FontSize="22" FontWeight="Bold" Foreground="White"/>
+                                                <TextBlock Text="Everything: Minecraft accounts, Discord, computer history and traces." Foreground="#E6FFFFFF" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Click to scan" FontSize="12.5" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                                                    <local:SvgIcon Data="{StaticResource IcChevronRight}" Width="14" Height="14" StrokeWidth="2.4" Foreground="White" Margin="6,1,0,0"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Button>
+                                <Button Style="{StaticResource ModeTile}" Tag="1" Click="ModeTile_Click" Background="{StaticResource ModeMinecraft}" Height="340" Margin="0,0,14,0">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Border Grid.RowSpan="2" CornerRadius="19" Background="{StaticResource TileHalo}" IsHitTestVisible="False"/>
+                                        <Path Data="{StaticResource IcCreeperFill}" Fill="White" Stretch="Uniform" Width="120" Height="120"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,24,0,0" IsHitTestVisible="False">
+                                            <Path.Effect>
+                                                <DropShadowEffect Color="#000000" Opacity="0.28" BlurRadius="22" ShadowDepth="6" Direction="270"/>
+                                            </Path.Effect>
+                                        </Path>
+                                        <Border Grid.Row="1" Background="{StaticResource TileScrim}" CornerRadius="0,0,19,19" Padding="24,40,24,22">
+                                            <StackPanel>
+                                                <TextBlock Text="Minecraft scan" FontSize="22" FontWeight="Bold" Foreground="White"/>
+                                                <TextBlock Text="Minecraft only: launchers, game logs and USN Journal." Foreground="#E6FFFFFF" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Click to scan" FontSize="12.5" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                                                    <local:SvgIcon Data="{StaticResource IcChevronRight}" Width="14" Height="14" StrokeWidth="2.4" Foreground="White" Margin="6,1,0,0"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Button>
+                                <Button Style="{StaticResource ModeTile}" Tag="2" Click="ModeTile_Click" Background="{StaticResource ModeDiscord}" Height="340" Margin="0,0,0,0">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Border Grid.RowSpan="2" CornerRadius="19" Background="{StaticResource TileHalo}" IsHitTestVisible="False"/>
+                                        <Path Data="{StaticResource IcDiscordFill}" Fill="White" Stretch="Uniform" Width="130" Height="130"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,24,0,0" IsHitTestVisible="False"/>
+                                        <Border Grid.Row="1" Background="{StaticResource TileScrim}" CornerRadius="0,0,19,19" Padding="24,40,24,22">
+                                            <StackPanel>
+                                                <TextBlock Text="Discord scan" FontSize="22" FontWeight="Bold" Foreground="White"/>
+                                                <TextBlock Text="Discord only: account IDs found in the app data." Foreground="#E6FFFFFF" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Click to scan" FontSize="12.5" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                                                    <local:SvgIcon Data="{StaticResource IcChevronRight}" Width="14" Height="14" StrokeWidth="2.4" Foreground="White" Margin="6,1,0,0"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Button>
+                            </UniformGrid>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,30,0,12">
+                                <local:SvgIcon Data="{StaticResource IcShield}" Width="22" Height="22" StrokeWidth="2" VerticalAlignment="Center" Margin="2,0,10,0"/>
+                                <TextBlock Text="What the scan checks" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <Border Style="{StaticResource Card}" Padding="16,10,0,10">
+                                <UniformGrid Columns="2">
+                                    <Grid Margin="0,6,24,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Border Width="46" Height="46" CornerRadius="12" Background="{StaticResource Raise}" Margin="0,0,14,0">
+                                        <local:SvgIcon Data="{StaticResource IcFolder}" Width="22" Height="22" StrokeWidth="2" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="Launchers" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Local accounts and nicknames from launchers" Foreground="{StaticResource TextDim}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="Minecraft" Foreground="{StaticResource TextFaint}" FontSize="12" VerticalAlignment="Center"/>
+                                </Grid>
+                                    <Grid Margin="0,6,24,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Border Width="46" Height="46" CornerRadius="12" Background="{StaticResource Raise}" Margin="0,0,14,0">
+                                        <local:SvgIcon Data="{StaticResource IcFileText}" Width="22" Height="22" StrokeWidth="2" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="Game logs" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Nicknames seen in logs" Foreground="{StaticResource TextDim}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="Minecraft" Foreground="{StaticResource TextFaint}" FontSize="12" VerticalAlignment="Center"/>
+                                </Grid>
+                                    <Grid Margin="0,6,24,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Border Width="46" Height="46" CornerRadius="12" Background="{StaticResource Raise}" Margin="0,0,14,0">
+                                        <local:SvgIcon Data="{StaticResource IcMessage}" Width="22" Height="22" StrokeWidth="2" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="Discord" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Account IDs from app data" Foreground="{StaticResource TextDim}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="Discord" Foreground="{StaticResource TextFaint}" FontSize="12" VerticalAlignment="Center"/>
+                                </Grid>
+                                    <Grid Margin="0,6,24,6">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Border Width="46" Height="46" CornerRadius="12" Background="{StaticResource Raise}" Margin="0,0,14,0">
+                                        <local:SvgIcon Data="{StaticResource IcHistory}" Width="22" Height="22" StrokeWidth="2" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="USN Journal" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Traces of deleted files" Foreground="{StaticResource TextDim}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="Traces" Foreground="{StaticResource TextFaint}" FontSize="12" VerticalAlignment="Center"/>
+                                </Grid>
+                                </UniformGrid>
+                            </Border>
+
+                            <StackPanel Visibility="Collapsed">
+                                <CheckBox x:Name="CbMojang" IsChecked="True"/>
+                                <CheckBox x:Name="CbDiscord" IsChecked="True"/>
+                                <CheckBox x:Name="CbHistory" IsChecked="True"/>
+                                <CheckBox x:Name="CbUsn"/>
+                            </StackPanel>
+                        </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- == SKANOWANIE == -->
+                    <Grid x:Name="PageScan" Visibility="Collapsed" Margin="26,20,26,12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Padding="0,0,0,2">
+                            <DockPanel>
+                                <Button x:Name="BtnBack" DockPanel.Dock="Right" Content="Back" Style="{StaticResource GhostButton}"
+                                        VerticalAlignment="Center" Visibility="Collapsed" Click="BtnBack_Click"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="46" Height="46" CornerRadius="16" Background="{StaticResource Wash}"
+                                            BorderThickness="0" Margin="0,0,16,0">
+                                        <local:SvgIcon Data="{StaticResource IcSearch}" Width="22" Height="22" StrokeWidth="2"
+                                                   Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="ScanPageTitle" Text="Scanning this computer" FontSize="30" FontWeight="Bold"/>
+                                        <TextBlock x:Name="ScanPageSub" Text="Reading launcher files, game logs and Discord data."
+                                                   Foreground="{StaticResource TextDim}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <Grid Grid.Row="1" Margin="0,8,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <local:ScanRingControl x:Name="Orb" Grid.Row="0" ClipToBounds="True" MinHeight="230"/>
+                            <local:DoneFx x:Name="Fx" Grid.Row="0" IsHitTestVisible="False" Visibility="Collapsed"/>
+                            <!-- etapy skanu jako kafelki 3 x 2 -->
+                            <UniformGrid x:Name="StageList" Grid.Row="1" Columns="3" Margin="0,4,0,6"/>
+                        </Grid>
+                    </Grid>
+
+                    
+                    <!-- == WYNIKI == -->
+                    <Grid x:Name="PageResults" Visibility="Collapsed" Margin="26,20,26,12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Padding="0,0,0,2">
+                            <DockPanel>
+                                <Button x:Name="BtnRescan" DockPanel.Dock="Right" Content="New scan" Style="{StaticResource GhostButton}"
+                                        VerticalAlignment="Center" Margin="16,0,0,0" Click="BtnRescan_Click"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="46" Height="46" CornerRadius="16" Background="{StaticResource Wash}"
+                                            BorderThickness="0" Margin="0,0,16,0" VerticalAlignment="Top">
+                                        <local:SvgIcon Data="{StaticResource IcList}" Width="22" Height="22" StrokeWidth="2"
+                                                   Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="ScanTitle" Text="Scan results" FontSize="30" FontWeight="Bold" TextWrapping="Wrap"/>
+                                        <TextBlock x:Name="ScanSub" Foreground="{StaticResource TextDim}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="ScanAccent" Foreground="{StaticResource Amber}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <UniformGrid x:Name="TabGrid" Grid.Row="1" Columns="4" Margin="0,16,0,0">
+                            <RadioButton x:Name="TabAccounts" Style="{StaticResource CardRadio}" GroupName="tabs" Tag="0" IsChecked="True"
+                                         Checked="Tab_Checked" Padding="14,12" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <TextBlock Text="Accounts" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextFaint}"/>
+                                    <TextBlock x:Name="CntAccounts" Text="0" FontSize="26" FontWeight="Bold" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="TabDiscord" Style="{StaticResource CardRadio}" GroupName="tabs" Tag="1"
+                                         Checked="Tab_Checked" Padding="14,12" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <TextBlock Text="Discord" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextFaint}"/>
+                                    <TextBlock x:Name="CntDiscord" Text="0" FontSize="26" FontWeight="Bold" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="TabHistory" Style="{StaticResource CardRadio}" GroupName="tabs" Tag="2"
+                                         Checked="Tab_Checked" Padding="14,12" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <TextBlock Text="History" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextFaint}"/>
+                                    <TextBlock x:Name="CntHistory" Text="0" FontSize="26" FontWeight="Bold" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="TabTraces" Style="{StaticResource CardRadio}" GroupName="tabs" Tag="3"
+                                         Checked="Tab_Checked" Padding="14,12" Margin="0">
+                                <StackPanel>
+                                    <TextBlock Text="Traces" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextFaint}"/>
+                                    <TextBlock x:Name="CntTraces" Text="0" FontSize="26" FontWeight="Bold" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </UniformGrid>
+
+                        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,16,0,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <Border Grid.Row="0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="18,13">
+                                    <StackPanel Orientation="Horizontal">
+                                        <local:SvgIcon Data="{StaticResource IcList}" Width="16" Height="16" StrokeWidth="2"
+                                                   Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                        <TextBlock x:Name="ListTitle" Text="Accounts" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <ListBox x:Name="ResultList" Grid.Row="1" Background="Transparent"
+                                         BorderThickness="0" Margin="0,0,0,8" HorizontalContentAlignment="Stretch"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListBox.OpacityMask>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#00000000" Offset="0"/>
+                                            <GradientStop Color="#FF000000" Offset="0.05"/>
+                                            <GradientStop Color="#FF000000" Offset="0.92"/>
+                                            <GradientStop Color="#00000000" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </ListBox.OpacityMask>
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Focusable" Value="False"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                        <ContentPresenter/>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Margin="18,0" Padding="{Binding Pad}" BorderBrush="{Binding LineBrush}" BorderThickness="0,0,0,1"
+                                                    Background="Transparent" ContextMenuOpening="Row_ContextMenuOpening">
+                                                <Border.ContextMenu><ContextMenu/></Border.ContextMenu>
+                                                <Grid ToolTip="{Binding Tip}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Grid.Column="0" Width="3" Margin="0,2,12,2" CornerRadius="1"
+                                                            Background="{Binding Bar}" Visibility="{Binding BarVis}"/>
+                                                    <Grid Grid.Column="1" Width="42" Height="42" Margin="0,0,14,0" VerticalAlignment="Center" Visibility="{Binding AvatarVis}">
+                                                        <Rectangle Fill="{Binding AvatarBrush}" RadiusX="{Binding AvatarRadius}" RadiusY="{Binding AvatarRadius}"
+                                                                   RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                                        <Path Data="{StaticResource IcDiscordFill}" Fill="White" Stretch="Uniform" Width="22" Height="22"
+                                                              Visibility="{Binding GlyphVis}"/>
+                                                        <Rectangle Fill="{Binding AvatarOverlay}" RadiusX="{Binding AvatarRadius}" RadiusY="{Binding AvatarRadius}"/>
+                                                    </Grid>
+                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Title}" Foreground="{Binding TitleBrush}"
+                                                                   FontFamily="{Binding TitleFont}" FontSize="{Binding TitleSize}"
+                                                                   FontWeight="{Binding TitleWeight}" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding Sub}" Foreground="{StaticResource TextDim}" FontSize="12"
+                                                                   TextWrapping="Wrap" Margin="0,2,0,0" Visibility="{Binding SubVis}"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="3" Margin="12,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                                        <TextBlock Text="{Binding Tag}" Foreground="{Binding TagBrush}" FontWeight="SemiBold" FontSize="11.5"
+                                                                   HorizontalAlignment="Right" Visibility="{Binding TagVis}"/>
+                                                        <TextBlock Text="{Binding Tag2}" Foreground="{StaticResource TextDim}" FontSize="11.5"
+                                                                   HorizontalAlignment="Right" Visibility="{Binding Tag2Vis}"/>
+                                                        <Button Content="Copy" Style="{StaticResource SmallButton}" Click="CopyBtn_Click"
+                                                                HorizontalAlignment="Right" Visibility="{Binding CopyVis}"/>
+                                                        <Button Style="{StaticResource SmallButton}" Click="LinkBtn_Click" ToolTip="Open this account on crafty.gg"
+                                                                HorizontalAlignment="Right" Margin="0,4,0,0" Visibility="{Binding LinkVis}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="crafty.gg" VerticalAlignment="Center"/>
+                                                                <local:SvgIcon Data="{StaticResource IcExternal}" Width="12" Height="12" StrokeWidth="2.2" Margin="6,0,0,0"/>
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                </Grid>
+
+                <!-- == DOLNY PASEK jak w odtwarzaczu == -->
+                <Border Grid.Row="1" Margin="10,0,10,10" Height="58" CornerRadius="18" Background="#12FFFFFF"
+                        BorderThickness="0" Padding="14,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="36" Height="36" CornerRadius="11" Background="#1AFFFFFF" Margin="0,0,12,0">
+                                <Path Data="{StaticResource LogoS}" Fill="{DynamicResource Ice}" Stretch="Uniform" Height="16"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="AltScan" FontWeight="Bold" FontSize="14"/>
+                                <TextBlock x:Name="RailText" Foreground="{StaticResource TextDim}" FontSize="12" MinHeight="15" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <Grid x:Name="ConsentOverlay" Background="{StaticResource Scrim}">
+            <Border Width="540" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line2}" BorderThickness="1"
+                    CornerRadius="26" Padding="32" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Effect="{StaticResource SoftShadow}">
+                <StackPanel>
+                    <Path Data="{StaticResource LogoS}" Fill="{DynamicResource Ice}" Stretch="Uniform" Height="30" HorizontalAlignment="Left" Margin="0,0,0,18"/>
+                    <TextBlock FontSize="30" FontWeight="Bold" Margin="0,0,0,16">
+                        <Run Text="Before" Foreground="{DynamicResource BlueLight}"/>
+                        <Run Text=" you start"/>
+                    </TextBlock>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
+                        <Run Text="•  The scan only reads files. "/><Run Foreground="{StaticResource TextDim}" Text="It never deletes or changes anything."/>
+                    </TextBlock>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
+                        <Run Text="•  It collects nicknames, Minecraft UUIDs and Discord IDs. "/><Run Foreground="{StaticResource TextDim}" Text="It never reads tokens, passwords or emails."/>
+                    </TextBlock>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
+                        <Run Text="•  Results stay on this computer. "/><Run Foreground="{StaticResource TextDim}" Text="Only UUIDs are sent to Mojang and to name-history services (crafty.gg, laby.net)."/>
+                    </TextBlock>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,4">
+                        <Run Text="•  Account history is saved in this file:"/>
+                    </TextBlock>
+                    <TextBlock x:Name="HistPathText" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource TextDim}"
+                               TextWrapping="Wrap" Margin="16,0,0,2"/>
+                    <TextBlock Text="The player can delete it at any time." Foreground="{StaticResource TextDim}" Margin="16,0,0,22"/>
+                    <CheckBox x:Name="ConsentBox" Style="{StaticResource ConsentToggle}" Margin="0,0,0,14"
+                              Content="The player agreed to a scan of their computer."
+                              Checked="ConsentBox_Changed" Unchecked="ConsentBox_Changed"/>
+                    <Button x:Name="ConsentGo" Style="{StaticResource PrimaryButton}" Content="Continue"
+                            Height="52" FontSize="15" IsEnabled="False" Click="ConsentGo_Click"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+    </Grid>
+</Window>
